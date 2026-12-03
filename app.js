@@ -29,8 +29,10 @@ const FACTS = [
   {v:[99,105.5],  k:'נתניה', t:'230,160 תושבים', x:'מהם 122,198 בגיל העבודה (ביטוח לאומי, 2026).'},
   {v:[106,112],   k:'מרחקים ברכב', t:'תל אביב · 29.8 ק״מ', x:'הרצליה פיתוח 19.6 ק״מ · חדרה 18.2 ק״מ · התחנה המרכזית בנתניה 3.3 ק״מ.'},
 ];
+const OFFICE = [69, 97.5];          // office walk-through (seconds after the descent): autoplay 20% slower here
+const OFFICE_SLOW = 0.8;
 const CHAPTERS = [
-  {v:-99, n:'הגעה'}, {v:6.5, n:'סביב המתחם'}, {v:24.5, n:'החניון'}, {v:53.5, n:'המגדל'}, {v:77, n:'קומה 10'}, {v:99, n:'המבט החוצה'},
+  {v:-99, n:'הגעה'}, {v:6.5, n:'סביב המתחם'}, {v:24.5, n:'החניון'}, {v:53.5, n:'המגדל'}, {v:69, n:'קומה 10'}, {v:99, n:'המבט החוצה'},
 ];
 
 const $ = id => document.getElementById(id);
@@ -219,19 +221,37 @@ function updateHud(){
     shownFact = f;
   }
   $('fill').style.width = (100 * P.t / tour.dur).toFixed(2) + '%';
-  const spans = $('chapters').children; let cur = 0;
+  const labels = $('chapters').children, dots = $('dots').children; let cur = 0;
   CHAPTERS.forEach((c, i) => { if (v >= c.v) cur = i; });
-  for (let i = 0; i < spans.length; i++) spans[i].classList.toggle('cur', i === cur);
-}
-function buildChapters(){
-  const box = $('chapters'); box.innerHTML = '';
-  const d0 = tour.clips[0].dur;
-  for (const c of CHAPTERS){
-    const s = document.createElement('span'); s.textContent = c.n;
-    const at = Math.max(0, c.v + d0) / tour.dur;
-    s.style.right = (at * 100) + '%'; box.appendChild(s);
+  for (let i = 0; i < labels.length; i++){
+    labels[i].classList.toggle('cur', i === cur);
+    dots[i].classList.toggle('cur', i === cur); dots[i].classList.toggle('past', i <= cur);
   }
 }
+const chapterTime = c => Math.max(0, c.v + tour.clips[0].dur);
+function buildChapters(){
+  const box = $('chapters'), dbox = $('dots'); box.innerHTML = ''; dbox.innerHTML = '';
+  for (const c of CHAPTERS){
+    const at = (100 * chapterTime(c) / tour.dur) + '%';
+    const s = document.createElement('button'); s.type = 'button'; s.textContent = c.n; s.style.right = at;
+    const d = document.createElement('button'); d.type = 'button'; d.style.right = at; d.setAttribute('aria-label', 'מעבר אל ' + c.n);
+    s.onclick = d.onclick = e => { e.stopPropagation(); jumpTo(chapterTime(c)); };
+    box.appendChild(s); dbox.appendChild(d);
+  }
+}
+// jump straight to a point of the tour (chapter dot/label or a tap on the bar)
+function jumpTo(t){
+  if (mode !== 'tour') return;
+  t = Math.min(Math.max(t, 0), tour.dur - 0.2);
+  P.seek(t); target = t; lastInput = performance.now();
+  autoScrollTo(Math.round(t * PX_PER_SEC));
+  updateHud();
+}
+$('bar').addEventListener('click', e => {
+  if (e.target.closest('.dots button')) return;
+  const r = $('bar').getBoundingClientRect();
+  jumpTo((r.right - e.clientX) / r.width * tour.dur);    // RTL: the tour runs from right to left
+});
 
 /* ---------- main loop ---------- */
 let lastT = performance.now(), rafPending = false;
@@ -265,7 +285,9 @@ function frame(now){
   } else if (mode === 'tour'){
     const idle = now - lastInput > IDLE_MS;
     if (idle){
-      if (!P.native) P.play(AUTO_RATE);
+      const v = P.t - tour.clips[0].dur;
+      const rate = AUTO_RATE * (v >= OFFICE[0] && v < OFFICE[1] ? OFFICE_SLOW : 1);
+      if (!P.native || P.rate !== rate) P.play(rate);
       P.tick(); target = P.t;
       const y = Math.round(P.t * PX_PER_SEC);
       if (Math.abs(scrollY - y) > 2) autoScrollTo(y);

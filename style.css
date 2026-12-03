@@ -54,21 +54,16 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.05;text
 .gate-stats dt{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
 .gate-stats dd{margin:2px 0 0;color:var(--muted);font-size:13px}
 .gate-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
-.gate-devs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
-.dev{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-.dev-role{font-size:12px;color:var(--muted);letter-spacing:.08em}
-.dev-plate,.tb-plate{background:#fff;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
-.dev-plate{padding:8px 14px;height:62px}
-.dev-plate img{max-height:46px;max-width:100%;width:auto}
+.gate-devs{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.dev-role{font-size:12px;color:var(--accent);letter-spacing:.12em;font-weight:500}
+.dev-logo{height:52px;width:auto;max-width:100%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.35))}
 .dev-note{font-size:13px;color:var(--muted)}
 
 /* ---------- top bar ---------- */
 .topbar{position:fixed;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:center;gap:12px;
   padding:calc(14px + env(safe-area-inset-top,0px)) var(--gutter) 14px;z-index:4}
 .tb-logo{height:40px;background:#fff;border-radius:9px;padding:5px 10px}
-.tb-devs{display:flex;gap:8px}
-.tb-plate{height:40px;padding:5px 10px}
-.tb-plate img{max-height:30px;width:auto}
+.tb-dev{height:34px;width:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
 
 /* ---------- orbit HUD ---------- */
 #orbitHud,#tourHud{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;z-index:3}
@@ -89,11 +84,20 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.05;text
 .banner-title{font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;text-wrap:balance}
 .banner-text{font-size:15px;line-height:1.5;color:#dbe2ee}
 .progress{position:fixed;bottom:0;inset-inline:0;padding:0 var(--gutter) calc(16px + env(safe-area-inset-bottom,0px))}
-.chapters{position:relative;height:22px;font-size:12px;color:var(--muted)}
-.chapters span{position:absolute;bottom:4px;white-space:nowrap;transform:translateX(50%);transition:color .3s}
-.chapters span.cur{color:var(--ink);font-weight:700}
-.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+.progress *{pointer-events:auto}
+.chapters{position:relative;height:26px;font-size:12px;color:var(--muted)}
+.chapters button{position:absolute;bottom:2px;white-space:nowrap;transform:translateX(50%);transition:color .3s;background:none;border:0;color:inherit;font-size:12px;padding:4px 2px}
+.chapters button:hover{color:var(--ink)}
+.chapters button.cur{color:var(--ink);font-weight:700}
+.bar{position:relative;height:20px;cursor:pointer;touch-action:none}
+.bar .track{position:absolute;inset-inline:0;top:8px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
 .fill{height:100%;width:0;background:var(--accent);margin-inline-start:0}
+.dots{position:absolute;inset:0}
+.dots button{position:absolute;top:0;width:28px;height:20px;transform:translateX(50%);background:none;border:0;padding:0}
+.dots button::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
+  background:#0b1220;border:2px solid rgba(255,255,255,.7);transition:transform .2s,background .2s,border-color .2s}
+.dots button.past::after{background:var(--accent);border-color:var(--accent)}
+.dots button:hover::after,.dots button.cur::after{transform:translate(-50%,-50%) scale(1.35)}
 .tour-hint{position:fixed;top:calc(74px + env(safe-area-inset-top,0px));inset-inline:0;text-align:center;transition:opacity .6s}
 .tour-hint.gone{opacity:0}
 
@@ -108,18 +112,17 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.05;text
   .gate-card{padding:24px 18px 20px;border-radius:18px}
   .gate-stats{grid-template-columns:repeat(2,1fr)}
   .lede{font-size:15px}
-  .gate-devs{gap:10px;margin-top:20px;padding-top:16px}
-  .dev-plate{height:50px;padding:6px 8px}
-  .dev-plate img{max-height:36px}
+  .gate-devs{gap:8px;margin-top:20px;padding-top:16px}
+  .dev-logo{height:40px}
   .dev-note{font-size:11px}
+  .tb-dev{height:26px}
   .gate-project{height:46px}
   .eyebrow{margin-top:12px}
   .gate-stats{margin-top:16px}
   .gate-stats dt{font-size:22px}
   .gate-actions{margin-top:18px}
-  .tb-devs{display:none}
   .banner{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   .banner-title{font-size:20px}
-  .chapters span:not(.cur){display:none}
+  .chapters button:not(.cur){display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
