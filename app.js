@@ -86,7 +86,7 @@ const P = {
   },
   seek(t){ if (this.native){ this.native = false; if (this.cur) this.cur.pause(); } this.t = this.track.norm(t); this.show(); },
   play(rate){
-    this.rate = rate; this.native = true;
+    this.rate = rate; this.native = true; this.lastMove = performance.now(); this.kicks = 0;
     const [i] = this.track.locate(this.t); const v = this.el(i);
     if (v !== this.cur) this.show(); else { v.playbackRate = rate; v.play().catch(()=>{}); }
   },
@@ -98,7 +98,16 @@ const P = {
     if (v !== this.el(i)) return this.show();
     const local = v.currentTime, off = this.track.offs[i], d = this.track.clips[i].dur;
     this.t = off + local;
-    if (local >= d - 0.06 || v.ended){                 // hand over to the next clip
+    // watchdog: the browser may pause a muted video on its own (tab switch, power/memory saving) or a play()
+    // may be refused; if the picture has not moved for a moment, kick it again instead of freezing.
+    const now = performance.now();
+    if (local !== this.lastVT){ this.lastVT = local; this.lastMove = now; this.kicks = 0; }
+    else if (now - (this.lastMove || now) > 500 && v.readyState >= 2 && !v.seeking){
+      this.lastMove = now; this.kicks = (this.kicks || 0) + 1;
+      if (this.kicks > 2 && local < d - 0.1){ try { v.currentTime = local + 0.04; } catch(e){} }
+      v.playbackRate = this.rate; v.play().catch(()=>{});
+    }
+    if (local >= d - 0.06 || v.ended || (this.kicks > 1 && local >= d - 0.25)){   // hand over to the next clip
       const nt = off + d + 0.001;
       if (!this.track.loop && nt >= this.track.dur){ this.t = this.track.dur - 0.001; v.pause(); return; }
       this.t = this.track.norm(nt); this.show();
@@ -116,6 +125,10 @@ function release(c){
   if (!v.getAttribute('src') || v === P.cur || v.classList.contains('on')) return;
   v.pause(); v.removeAttribute('src'); v.preload = 'none'; v.load();
 }
+// coming back to the tab: resume whatever should be playing
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && P.native && P.cur){ P.lastMove = performance.now(); P.cur.playbackRate = P.rate; P.cur.play().catch(()=>{}); }
+});
 function preloadAround(track, i){
   const keep = new Set(), [a, b] = PHONE ? [-1, 1] : [-1, 3];
   for (let k = a; k <= b; k++){
@@ -174,7 +187,8 @@ function beginTour(){
   buildChapters();
 }
 // The tour's last frame is the orbit's first frame, so the drone simply keeps circling the tower.
-function endTour(){ toOrbit(0); }
+let calmUntil = 0;   // after the tour hands over, ignore leftover wheel momentum for a moment
+function endTour(){ toOrbit(0); calmUntil = performance.now() + 1500; }
 
 /* ---------- input ---------- */
 // Orbit drag: input moves a target; the frame loop eases toward it and a fling keeps gliding after release.
@@ -188,7 +202,7 @@ function orbitNudge(px, scale){
   lastInput = now;
 }
 addEventListener('wheel', e => {
-  if (mode === 'orbit'){ e.preventDefault(); orbitNudge(e.deltaY - e.deltaX); swipeDone(); }
+  if (mode === 'orbit'){ e.preventDefault(); if (performance.now() < calmUntil) return; orbitNudge(e.deltaY - e.deltaX); swipeDone(); }
   else if (mode === 'tour'){ lastInput = performance.now(); }
 }, {passive:false});
 // Orbit on touch: a sideways swipe turns the tower; the building follows the finger (forward in the orbit video
@@ -233,7 +247,8 @@ addEventListener('scroll', () => {
   if (mode !== 'tour') return;
   if (Math.abs(scrollY - lastSetY) <= 2) return;
   lastSetY = -1; lastInput = performance.now();
-  target = Math.min(scrollY / PX_PER_SEC, tour.dur);
+  const maxY = document.documentElement.scrollHeight - innerHeight;
+  target = scrollY >= maxY - 4 ? tour.dur : Math.min(scrollY / PX_PER_SEC, tour.dur);   // the very bottom = the end
 }, {passive:true});
 
 $('btnTour').onclick = startEntry;
