@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מגדל המשרדים מול היהלום</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-gate">
+<div id="stage" aria-hidden="true">
+  <img id="poster" src="img/poster_orbit.jpg" alt="">
+  <div id="videos"></div>
+  <div id="shade"></div>
+</div>
+
+<!-- scroll length for tour mode -->
+<div id="scroller"></div>
+
+<!-- opening gate -->
+<section id="gate" aria-label="פתיחה">
+  <div class="gate-card">
+    <img class="gate-project" src="img/logo_project_mul_hayahalom_clean.png" alt="מול היהלום">
+    <p class="eyebrow">נתניה · קריית היהלום · רלף קליין 1</p>
+    <h1>מגדל המשרדים<br>מול היהלום</h1>
+    <p class="lede">8 קומות משרדים מעל מרכז מסחרי פעיל, עם חניון גג, מעליות ישירות מהחניון ונגישות מהירה לכביש 2.</p>
+    <dl class="gate-stats">
+      <div><dt>8</dt><dd>קומות משרדים</dd></div>
+      <div><dt>כ-10,000</dt><dd>מ"ר משרדים</dd></div>
+      <div><dt>1,450</dt><dd>מ"ר קומה טיפוסית</dd></div>
+      <div><dt>כ-700</dt><dd>חניות במתחם</dd></div>
+    </dl>
+    <div class="gate-actions">
+      <button id="btnGateTour" class="btn primary">התחלת הסיור</button>
+      <button id="btnGateOrbit" class="btn ghost">צפייה במגדל</button>
+    </div>
+    <div class="gate-devs">
+      <div class="dev">
+        <span class="dev-role">יזם</span>
+        <span class="dev-plate"><img src="img/logo_developer_eng_bar_yehuda_clean.png" alt="אינג' בר יהודה"></span>
+        <span class="dev-note">משנת 1991 · מעל 350,000 מ"ר בנויים</span>
+      </div>
+      <div class="dev">
+        <span class="dev-role">שותפים לפרויקט</span>
+        <span class="dev-plate"><img src="img/logo_partner_phoenix_nadlan_clean.png" alt="הפניקס נדל&quot;ן"></span>
+        <span class="dev-note">הפניקס נדל"ן</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- orbit HUD -->
+<section id="orbitHud" aria-label="מבט על המגדל">
+  <header class="topbar">
+    <img src="img/logo_project_mul_hayahalom_clean.png" alt="מול היהלום" class="tb-logo">
+    <div class="tb-devs">
+      <span class="tb-plate"><img src="img/logo_developer_eng_bar_yehuda_clean.png" alt="אינג' בר יהודה"></span>
+      <span class="tb-plate"><img src="img/logo_partner_phoenix_nadlan_clean.png" alt="הפניקס נדל&quot;ן"></span>
+    </div>
+  </header>
+  <div class="orbit-bottom">
+    <p class="orbit-title">מגדל המשרדים מול היהלום · נתניה</p>
+    <button id="btnTour" class="btn primary big">התחלת הסיור</button>
+    <p class="hint">גללו או גררו כדי לסובב את המגדל</p>
+  </div>
+</section>
+
+<!-- tour HUD -->
+<section id="tourHud" aria-label="סיור">
+  <header class="topbar">
+    <img src="img/logo_project_mul_hayahalom_clean.png" alt="מול היהלום" class="tb-logo">
+    <button id="btnExit" class="btn ghost small">יציאה מהסיור</button>
+  </header>
+  <div id="banner" class="banner" role="status" aria-live="polite">
+    <span class="banner-kicker" id="bKicker"></span>
+    <strong class="banner-title" id="bTitle"></strong>
+    <span class="banner-text" id="bText"></span>
+  </div>
+  <div class="progress">
+    <div class="chapters" id="chapters"></div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+  </div>
+  <p class="hint tour-hint" id="tourHint">גללו כדי להתקדם · בלי גלילה הסיור ממשיך לבד</p>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading"><span></span></div>
+
+<script src="app.js?v=5"></script>
+</body>
+</html>

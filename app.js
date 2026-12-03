@@ -1,0 +1,262 @@
+/* Mul HaYahalom scroll tour.
+   Modes: gate -> orbit (endless 360 loop, scroll/drag rotates) -> entering (shortest way, max 180°, to the
+   north entry point) -> tour (scroll drives time; idle = slow autoplay) -> back to orbit at the end.
+   Media pieces and their durations come from media/manifest.json. */
+(() => {
+'use strict';
+const PX_PER_SEC = 150;          // scroll length per second of tour
+const IDLE_MS = 1600;            // no input for this long -> autoplay
+const AUTO_RATE = 1.24;          // autoplay speed in the tour (75% of the 1.65 the client found too fast)
+const ORBIT_RATE = 1;            // orbit autoplay speed
+const ENTER_RATE = 2.6;          // speed while flying to the entry point
+const ORBIT_DRAG = 0.012;        // seconds of orbit per pixel dragged/scrolled
+
+// Facts from the research, placed by tour position. `v` = seconds in the tour video (after the descent),
+// negative values fall inside the descent. Approved by the client on 30.11.2026 (research/client_answers.md).
+const FACTS = [
+  {v:[-99,0],     k:'מיקום', t:'רלף קליין 1, קריית היהלום', x:'מגדל משרדים חדש מעל מרכז מסחרי פעיל בנתניה.'},
+  {v:[0.5,6],     k:'הכניסה', t:'לובי משרדים במפלס הרחוב', x:'כניסה בלי מדרגות, תחת ארקדה מקורה ברוחב 4 מ׳.'},
+  {v:[6.5,12],    k:'תחבורה ציבורית', t:'4 תחנות אוטובוס', x:'בטווח של עד 5 דקות הליכה מהלובי. תחנת רכבת נתניה: כ-15 דקות הליכה (כ-1,500 מ׳).'},
+  {v:[12.5,18],   k:'כביש 2', t:'1.1 ק״מ לעלייה דרומה', x:'לכיוון תל אביב, משדרות האר״י. צפונה דרך מחלף נתניה: כ-2.5 ק״מ.'},
+  {v:[18.5,24.5], k:'במתחם', t:'JUMBO · רמי לוי · BGood', x:'וגם מחסני תאורה, גוד פארם, בוטיק סנטרל, ארומה, מקדונלד׳ס, החמניה ו-space. 2 מסעדות רשת נוספות בדרך.'},
+  {v:[25,34],     k:'חניה', t:'כ-700 חניות', x:'במתחם, כולל 5 חניות טעינה לרכב חשמלי בחניון הקרקע.'},
+  {v:[35,43],     k:'המתחם', t:'16 דונם', x:'25,000 מ״ר של שטח בנוי קיים: מסחר, בילוי ושירותים במקום אחד.'},
+  {v:[43,49.5],   k:'חניון הגג', t:'מהרכב ישר למעלית', x:'גישה ישירה מחניון הגג למעליות המגדל.'},
+  {v:[49.5,54],   k:'במתחם', t:'חדר כושר space', x:'בקומת הקרקע · סניף דגל של כ-2,000 מ״ר עם ציוד חדיש.'},
+  {v:[54,62],     k:'המגדל', t:'8 קומות משרדים', x:'כ-10,000 מ״ר של משרדים בקומות 3–10.'},
+  {v:[63.5,76],   k:'קומה טיפוסית', t:'1,450 מ״ר', x:'שטח קומת משרדים טיפוסית במגדל.'},
+  {v:[77,87],     k:'קומה 10 · הדמיה', t:'משרד לדוגמה', x:'כך יכול להיראות משרד ראשי במגדל. העיצוב להמחשה בלבד.'},
+  {v:[99,105.5],  k:'נתניה', t:'230,160 תושבים', x:'מהם 122,198 בגיל העבודה (ביטוח לאומי, 2026).'},
+  {v:[106,112],   k:'מרחקים ברכב', t:'תל אביב · 29.8 ק״מ', x:'הרצליה פיתוח 19.6 ק״מ · חדרה 18.2 ק״מ · התחנה המרכזית בנתניה 3.3 ק״מ.'},
+];
+const CHAPTERS = [
+  {v:-99, n:'הגעה'}, {v:6.5, n:'סביב המתחם'}, {v:24.5, n:'החניון'}, {v:53.5, n:'המגדל'}, {v:77, n:'קומה 10'}, {v:99, n:'המבט החוצה'},
+];
+
+const $ = id => document.getElementById(id);
+const body = document.body, holder = $('videos'), scroller = $('scroller');
+let M, orbit, tour, ENTRY;         // manifest, tracks, orbit time of the entry point
+
+/* ---------- a track = clips played back to back ---------- */
+function Track(clips, loop){
+  this.loop = loop; this.clips = clips; this.offs = []; let a = 0;
+  for (const c of clips){ this.offs.push(a); a += c.dur; }
+  this.dur = a;
+}
+Track.prototype.norm = function(t){
+  if (this.loop) return ((t % this.dur) + this.dur) % this.dur;
+  return Math.min(Math.max(t, 0), this.dur - 0.001);
+};
+Track.prototype.locate = function(t){
+  t = this.norm(t); let i = this.clips.length - 1;
+  while (i > 0 && this.offs[i] > t) i--;
+  return [i, Math.min(t - this.offs[i], this.clips[i].dur - 0.001)];
+};
+
+function makeVideo(src){
+  const v = document.createElement('video');
+  v.src = src; v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.disablePictureInPicture = true;
+  holder.appendChild(v); return v;
+}
+
+/* ---------- player: shows one clip at a time, seeks or plays natively ---------- */
+const P = {
+  track:null, t:0, cur:null, native:false, rate:1,
+  use(track, t){ this.track = track; this.t = track.norm(t); this.native = false; this.show(true); },
+  el(i){ return this.track.clips[i].el; },
+  show(force){
+    const [i, lt] = this.track.locate(this.t);
+    const v = this.el(i);
+    if (v !== this.cur){
+      const prev = this.cur; this.cur = v;
+      try { if (Math.abs(v.currentTime - lt) > 0.02) v.currentTime = lt; } catch(e){}
+      const swap = () => { v.classList.add('on'); if (prev && prev !== v){ prev.classList.remove('on'); prev.pause(); } $('poster').style.opacity = 0; };
+      if (v.readyState >= 2 && !v.seeking) swap(); else v.addEventListener('seeked', swap, {once:true});
+      if (v.readyState < 2) v.addEventListener('loadeddata', swap, {once:true});
+      if (this.native){ v.playbackRate = this.rate; v.play().catch(()=>{}); }
+      preloadAround(this.track, i);
+    } else if (!this.native || force){
+      if (!v.seeking && Math.abs(v.currentTime - lt) > 1/60){ try { v.currentTime = lt; } catch(e){} }
+    }
+  },
+  seek(t){ if (this.native){ this.native = false; if (this.cur) this.cur.pause(); } this.t = this.track.norm(t); this.show(); },
+  play(rate){
+    this.rate = rate; this.native = true;
+    const [i] = this.track.locate(this.t); const v = this.el(i);
+    if (v !== this.cur) this.show(); else { v.playbackRate = rate; v.play().catch(()=>{}); }
+  },
+  stop(){ this.native = false; if (this.cur) this.cur.pause(); },
+  tick(){
+    if (!this.native || !this.cur) return;
+    const [i] = this.track.locate(this.t);
+    const v = this.cur;
+    if (v !== this.el(i)) return this.show();
+    const local = v.currentTime, off = this.track.offs[i], d = this.track.clips[i].dur;
+    this.t = off + local;
+    if (local >= d - 0.06 || v.ended){                 // hand over to the next clip
+      const nt = off + d + 0.001;
+      if (!this.track.loop && nt >= this.track.dur){ this.t = this.track.dur - 0.001; v.pause(); return; }
+      this.t = this.track.norm(nt); this.show();
+    }
+  }
+};
+function preloadAround(track, i){
+  for (let k = -1; k <= 3; k++){
+    const j = track.loop ? (i + k + track.clips.length) % track.clips.length : i + k;
+    const c = track.clips[j]; if (c && c.el.preload !== 'auto'){ c.el.preload = 'auto'; c.el.load(); }
+  }
+}
+
+/* ---------- modes ---------- */
+let mode = 'gate', lastInput = 0, target = 0, entering = null;
+function setMode(m){ mode = m; body.className = 'mode-' + m; }
+function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('show'), 2200); }
+
+function toOrbit(t){
+  setMode('orbit'); scroller.style.height = '100vh'; window.scrollTo(0,0);
+  P.use(orbit, t); P.play(ORBIT_RATE); hideBanner();
+}
+function startEntry(){
+  if (mode === 'gate'){ setMode('orbit'); if (P.track !== orbit){ P.use(orbit, 0); } }
+  const p = orbit.norm(P.t), L = orbit.dur;
+  const fwd = ((ENTRY - p) % L + L) % L, back = ((p - ENTRY) % L + L) % L;
+  entering = {dir: fwd <= back ? 1 : -1, left: Math.min(fwd, back)};
+  setMode('entering'); $('tourHint').classList.add('gone');
+  if (entering.left < 0.05){ return beginTour(); }
+  if (entering.dir > 0) P.play(ENTER_RATE); else P.stop();
+}
+function beginTour(){
+  entering = null; setMode('tour');
+  scroller.style.height = (tour.dur * PX_PER_SEC + innerHeight) + 'px';
+  autoScrollTo(0);
+  P.use(tour, 0); target = 0; lastInput = 0;
+  $('tourHint').classList.remove('gone'); setTimeout(()=>$('tourHint').classList.add('gone'), 5000);
+  buildChapters();
+}
+// The tour's last frame is the orbit's first frame, so the drone simply keeps circling the tower.
+function endTour(){ toOrbit(0); }
+
+/* ---------- input ---------- */
+let touchY = null, touchX = null;
+function orbitNudge(px){ lastInput = performance.now(); P.seek(P.t + px * ORBIT_DRAG); }
+addEventListener('wheel', e => {
+  if (mode === 'orbit'){ e.preventDefault(); orbitNudge(e.deltaY + e.deltaX); }
+  else if (mode === 'tour'){ lastInput = performance.now(); }
+}, {passive:false});
+addEventListener('touchstart', e => { touchY = e.touches[0].clientY; touchX = e.touches[0].clientX; if (mode === 'tour') lastInput = performance.now(); }, {passive:true});
+addEventListener('touchmove', e => {
+  if (mode === 'orbit' && touchY !== null){
+    const y = e.touches[0].clientY, x = e.touches[0].clientX;
+    orbitNudge((touchY - y) + (touchX - x)); touchY = y; touchX = x; e.preventDefault();
+  } else if (mode === 'tour') lastInput = performance.now();
+}, {passive:false});
+addEventListener('keydown', e => {
+  if (mode === 'tour' && ['ArrowDown','ArrowUp','PageDown','PageUp','Space',' ','Home','End'].includes(e.key)) lastInput = performance.now();
+  if (mode === 'orbit' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) orbitNudge(e.key === 'ArrowLeft' ? 60 : -60);
+});
+// a scroll that lands where the autoplay put it is ours; anything else (wheel, touch, momentum, scrollbar) is the visitor's
+let lastSetY = -1;
+function autoScrollTo(y){ lastSetY = y; window.scrollTo(0, y); }
+addEventListener('scroll', () => {
+  if (mode !== 'tour') return;
+  if (Math.abs(scrollY - lastSetY) <= 2) return;
+  lastSetY = -1; lastInput = performance.now();
+  target = Math.min(scrollY / PX_PER_SEC, tour.dur);
+}, {passive:true});
+
+$('btnGateTour').onclick = () => { setMode('orbit'); startEntry(); };
+$('btnGateOrbit').onclick = () => setMode('orbit');
+$('btnTour').onclick = startEntry;
+$('btnExit').onclick = () => toOrbit(0);
+
+/* ---------- banners & progress ---------- */
+let shownFact = null;
+function hideBanner(){ $('banner').classList.remove('show'); shownFact = null; }
+function updateHud(){
+  const v = P.t - tour.clips[0].dur;                 // seconds after the descent
+  const f = FACTS.find(f => v >= f.v[0] && v < f.v[1]) || null;
+  if (f !== shownFact){
+    const b = $('banner');
+    if (!f){ b.classList.remove('show'); }
+    else {
+      b.classList.remove('show');
+      setTimeout(() => {
+        if (shownFact !== f) return;               // the visitor already moved on
+        $('bKicker').textContent = f.k; $('bTitle').textContent = f.t; $('bText').textContent = f.x; b.classList.add('show');
+      }, shownFact ? 260 : 0);
+    }
+    shownFact = f;
+  }
+  $('fill').style.width = (100 * P.t / tour.dur).toFixed(2) + '%';
+  const spans = $('chapters').children; let cur = 0;
+  CHAPTERS.forEach((c, i) => { if (v >= c.v) cur = i; });
+  for (let i = 0; i < spans.length; i++) spans[i].classList.toggle('cur', i === cur);
+}
+function buildChapters(){
+  const box = $('chapters'); box.innerHTML = '';
+  const d0 = tour.clips[0].dur;
+  for (const c of CHAPTERS){
+    const s = document.createElement('span'); s.textContent = c.n;
+    const at = Math.max(0, c.v + d0) / tour.dur;
+    s.style.right = (at * 100) + '%'; box.appendChild(s);
+  }
+}
+
+/* ---------- main loop ---------- */
+let lastT = performance.now(), rafPending = false;
+function schedule(){ if (!rafPending){ rafPending = true; requestAnimationFrame(t => { rafPending = false; frame(t); }); } }
+// backup clock: if animation frames stall (hidden or throttled views), keep the state machine moving
+setInterval(() => { if (performance.now() - lastT > 200) frame(performance.now()); }, 100);
+function frame(now){
+  const dt = Math.min(0.5, (now - lastT) / 1000); lastT = now;
+  if (mode === 'orbit' || mode === 'gate'){
+    if (P.track === orbit){
+      if (!P.native && now - lastInput > IDLE_MS) P.play(ORBIT_RATE);
+      P.tick();
+    }
+  } else if (mode === 'entering'){
+    const before = P.t;
+    if (entering.dir > 0){ P.tick(); }
+    else { P.seek(P.t - ENTER_RATE * dt); }
+    let moved = entering.dir > 0 ? ((P.t - before) % orbit.dur + orbit.dur) % orbit.dur
+                                 : ((before - P.t) % orbit.dur + orbit.dur) % orbit.dur;
+    if (moved > orbit.dur / 2) moved = 0;
+    entering.left -= moved;
+    if (entering.left <= 0.02){ P.seek(ENTRY); beginTour(); }
+  } else if (mode === 'tour'){
+    const idle = now - lastInput > IDLE_MS;
+    if (idle){
+      if (!P.native) P.play(AUTO_RATE);
+      P.tick(); target = P.t;
+      const y = Math.round(P.t * PX_PER_SEC);
+      if (Math.abs(scrollY - y) > 2) autoScrollTo(y);
+    } else {
+      const nt = P.t + (target - P.t) * Math.min(1, dt * 7);
+      P.seek(Math.abs(target - nt) < 0.005 ? target : nt);
+    }
+    updateHud();
+    if (P.t >= tour.dur - 0.06) endTour();
+  }
+  schedule();
+}
+
+/* ---------- boot ---------- */
+fetch('media/manifest.json').then(r => r.json()).then(m => {
+  M = m;
+  const mk = list => list.map(c => ({src:'media/' + c.file, dur:c.dur, el:null}));
+  const oc = mk(m.orbit), tc = mk(m.tour);
+  for (const c of oc.concat(tc)){ c.el = makeVideo(c.src); c.el.preload = 'metadata'; }
+  orbit = new Track(oc, true); tour = new Track(tc, false);
+  ENTRY = m.entry_orbit_time;
+  P.use(orbit, 0); preloadAround(orbit, 0); preloadAround(tour, 0);
+  // loading bar: first orbit clip + descent
+  const need = [oc[0].el, tc[0].el];
+  const bar = $('loading').firstElementChild;
+  const upd = () => { const ok = need.filter(v => v.readyState >= 3).length; bar.style.width = (100 * ok / need.length) + '%'; if (ok === need.length) bar.style.opacity = 0; };
+  need.forEach(v => { v.addEventListener('canplay', upd); v.addEventListener('loadeddata', upd); }); upd();
+  P.play(ORBIT_RATE);
+  schedule();
+  window.__tour = { P, get mode(){ return mode; }, tour, orbit, startEntry, beginTour };
+}).catch(() => { toast('לא ניתן לטעון את קבצי הווידאו'); });
+})();
