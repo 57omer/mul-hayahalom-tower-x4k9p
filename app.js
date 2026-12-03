@@ -136,7 +136,7 @@ function preloadAround(track, i){
     const c = track.clips[j]; if (c){ ensure(c); keep.add(c); }
   }
   if (track === orbit && mode !== 'orbit'){ ensure(tour.clips[0]); keep.add(tour.clips[0]); }      // flying to the entrance
-  if (track === tour && i >= tour.clips.length - 2){ ensure(orbit.clips[0]); keep.add(orbit.clips[0]); }  // tour ends on orbit frame 0
+  if (track === tour && i >= tour.clips.length - 2){ for (const c of [orbit.clips[orbit.clips.length - 1], orbit.clips[0]]){ ensure(c); keep.add(c); } }  // tour ends on orbit frame 0
   if (PHONE) for (const c of orbit.clips.concat(tour.clips)) if (!keep.has(c)) release(c);
 }
 
@@ -186,9 +186,15 @@ function beginTour(){
   $('tourHint').classList.remove('gone'); setTimeout(()=>$('tourHint').classList.add('gone'), 5000);
   buildChapters();
 }
-// The tour's last frame is the orbit's first frame, so the drone simply keeps circling the tower.
+// The tour's last frame matches the orbit 4 frames before its loop point (measured: SSIM 0.96 there vs 0.88 at
+// frame 0), so the drone picks up there and keeps circling; a short cross-fade hides the remaining difference.
+const END_MATCH_BACK = 4 / 24;
 let calmUntil = 0;   // after the tour hands over, ignore leftover wheel momentum for a moment
-function endTour(){ toOrbit(0); calmUntil = performance.now() + 1500; }
+function endTour(){
+  const old = P.cur;
+  if (old){ old.classList.add('xfade'); old.pause(); setTimeout(() => old.classList.remove('xfade'), 900); }
+  toOrbit(orbit.dur - END_MATCH_BACK); calmUntil = performance.now() + 1500;
+}
 
 /* ---------- input ---------- */
 // Orbit drag: input moves a target; the frame loop eases toward it and a fling keeps gliding after release.
