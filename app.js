@@ -55,9 +55,9 @@ Track.prototype.locate = function(t){
   return [i, Math.min(t - this.offs[i], this.clips[i].dur - 0.001)];
 };
 
-function makeVideo(src){
+function makeVideo(){
   const v = document.createElement('video');
-  v.src = src; v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.muted = true; v.playsInline = true; v.preload = 'none';
   v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.disablePictureInPicture = true;
   holder.appendChild(v); return v;
 }
@@ -72,6 +72,8 @@ const P = {
     const v = this.el(i);
     if (v !== this.cur){
       const prev = this.cur; this.cur = v;
+      ensure(this.track.clips[i]);
+      if (v.readyState < 1) v.addEventListener('loadedmetadata', () => { if (this.cur === v && !this.native){ try { v.currentTime = this.track.locate(this.t)[1]; } catch(e){} } }, {once:true});
       try { if (Math.abs(v.currentTime - lt) > 0.02) v.currentTime = lt; } catch(e){}
       const swap = () => { v.classList.add('on'); if (prev && prev !== v){ prev.classList.remove('on'); prev.pause(); } $('poster').style.opacity = 0; };
       if (v.readyState >= 2 && !v.seeking) swap(); else v.addEventListener('seeked', swap, {once:true});
@@ -103,11 +105,26 @@ const P = {
     }
   }
 };
+// Load only what is near. Phones keep just the previous, current and next clip (plus the next track's first
+// clip around a hand-over) and drop the rest, so they never download or decode the whole film at once.
+function ensure(c){
+  if (!c.el.getAttribute('src')){ c.el.src = MEDIA + c.file; c.el.preload = 'auto'; c.el.load(); }
+  else if (c.el.preload !== 'auto'){ c.el.preload = 'auto'; c.el.load(); }
+}
+function release(c){
+  const v = c.el;
+  if (!v.getAttribute('src') || v === P.cur || v.classList.contains('on')) return;
+  v.pause(); v.removeAttribute('src'); v.preload = 'none'; v.load();
+}
 function preloadAround(track, i){
-  for (let k = -1; k <= 3; k++){
+  const keep = new Set(), [a, b] = PHONE ? [-1, 1] : [-1, 3];
+  for (let k = a; k <= b; k++){
     const j = track.loop ? (i + k + track.clips.length) % track.clips.length : i + k;
-    const c = track.clips[j]; if (c && c.el.preload !== 'auto'){ c.el.preload = 'auto'; c.el.load(); }
+    const c = track.clips[j]; if (c){ ensure(c); keep.add(c); }
   }
+  if (track === orbit && mode !== 'orbit'){ ensure(tour.clips[0]); keep.add(tour.clips[0]); }      // flying to the entrance
+  if (track === tour && i >= tour.clips.length - 2){ ensure(orbit.clips[0]); keep.add(orbit.clips[0]); }  // tour ends on orbit frame 0
+  if (PHONE) for (const c of orbit.clips.concat(tour.clips)) if (!keep.has(c)) release(c);
 }
 
 /* ---------- framing: in portrait show ~half of the frame's width instead of a narrow slice ---------- */
@@ -145,6 +162,7 @@ function startEntry(){
   const fwd = ((ENTRY - p) % L + L) % L, back = ((p - ENTRY) % L + L) % L;
   entering = {dir: fwd <= back ? 1 : -1, left: Math.min(fwd, back)};
   setMode('entering'); $('tourHint').classList.add('gone');
+  preloadAround(orbit, orbit.locate(P.t)[0]);           // start fetching the descent while the card is read
   if (entering.dir > 0 && entering.left >= 0.05) P.play(ENTER_RATE); else P.stop();
 }
 function beginTour(){
@@ -302,19 +320,28 @@ function frame(now){
 }
 
 /* ---------- boot ---------- */
-// Phones get the 720p set (same frames, lighter and faster to seek); larger screens get 1080p.
+// Phones held upright get media_p: only the middle half of the frame (all a tall screen shows), 640x720.
+// Phones held sideways get media_m (720p); larger screens get media (1080p). Same frames and timing in all three.
 const PHONE = Math.min(screen.width, screen.height) <= 820 || matchMedia('(pointer:coarse) and (max-width:1024px)').matches;
-const MEDIA = PHONE ? 'media_m/' : 'media/';
-fetch(MEDIA + 'manifest.json').then(r => r.json()).then(m => {
+function pickMedia(){ return !PHONE ? 'media/' : (innerWidth < innerHeight ? 'media_p/' : 'media_m/'); }
+let MEDIA = pickMedia();
+addEventListener('resize', () => {
+  const m = pickMedia(); if (m === MEDIA || !orbit) return;
+  MEDIA = m;                                          // phone turned: point the loaded clips at the other set
+  for (const c of orbit.clips.concat(tour.clips)) if (c.el.getAttribute('src')){ c.el.src = MEDIA + c.file; c.el.load(); }
+  const wasNative = P.native, cur = P.cur; P.cur = null; if (cur) cur.classList.remove('on');
+  P.show(true); if (wasNative) P.play(P.rate);
+});
+fetch('media/manifest.json').then(r => r.json()).then(m => {
   M = m;
-  const mk = list => list.map(c => ({src:MEDIA + c.file, dur:c.dur, el:null}));
+  const mk = list => list.map(c => ({file:c.file, dur:c.dur, el:null}));
   const oc = mk(m.orbit), tc = mk(m.tour);
-  for (const c of oc.concat(tc)){ c.el = makeVideo(c.src); c.el.preload = 'metadata'; }
+  for (const c of oc.concat(tc)) c.el = makeVideo();
   orbit = new Track(oc, true); tour = new Track(tc, false);
   ENTRY = m.entry_orbit_time;
-  P.use(orbit, 0); preloadAround(orbit, 0); preloadAround(tour, 0);
+  P.use(orbit, 0); if (!PHONE) preloadAround(tour, 0);
   // loading bar: first orbit clip + descent
-  const need = [oc[0].el, tc[0].el];
+  const need = PHONE ? [oc[0].el] : [oc[0].el, tc[0].el];
   const bar = $('loading').firstElementChild;
   const upd = () => { const ok = need.filter(v => v.readyState >= 3).length; bar.style.width = (100 * ok / need.length) + '%'; if (ok === need.length) bar.style.opacity = 0; };
   need.forEach(v => { v.addEventListener('canplay', upd); v.addEventListener('loadeddata', upd); }); upd();
