@@ -72,6 +72,28 @@ h1{margin:0;font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.05;text
 .orbit-bottom{position:fixed;bottom:0;inset-inline:0;padding:0 var(--gutter) calc(30px + env(safe-area-inset-bottom,0px));
   display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .orbit-title{margin:0;font-size:clamp(20px,3vw,30px);font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+/* swipe cue: a finger sliding sideways, shown until the visitor turns the tower once */
+.only-touch{display:none}
+@media (pointer:coarse){.only-touch{display:inline}.only-mouse{display:none}}
+.mode-orbit #stage{cursor:grab}
+body.dragging,body.dragging #stage{cursor:grabbing}
+.swipe-cue{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:6px;pointer-events:none!important;
+  background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 22px 12px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .5s,transform .5s}
+body.swiped .swipe-cue{opacity:0;transform:translateY(8px);height:0;padding:0;margin:0;border:0;overflow:hidden;transition:opacity .4s,transform .4s,height 0s .4s,padding 0s .4s}
+/* tall phone: the cue sits in the empty dark space just above the picture */
+.band .swipe-cue{position:fixed;left:50%;top:calc(50% - var(--vid-h-px,50vh)/2 - 14px);transform:translate(-50%,-100%);margin:0;white-space:nowrap;transition:opacity .4s}
+body.band.swiped .swipe-cue{transform:translate(-50%,-100%)}
+body:not(.swiped) .orbit-hint{visibility:hidden}
+.swipe-track{position:relative;display:flex;align-items:center;justify-content:space-between;width:150px;height:40px}
+.chev{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.chev.l{animation:chevL 2.4s ease-in-out infinite}.chev.r{animation:chevR 2.4s ease-in-out infinite}
+.swipe-finger{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;animation:finger 2.4s ease-in-out infinite}
+.swipe-finger svg{width:100%;height:100%;fill:rgba(255,255,255,.95);stroke:#0b1220;stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.swipe-text{font-size:16px;font-weight:700;color:var(--ink)}
+@keyframes finger{0%,100%{transform:translateX(0)}25%{transform:translateX(-42px)}75%{transform:translateX(42px)}}
+@keyframes chevL{0%,50%,100%{opacity:.35}25%{opacity:1}}
+@keyframes chevR{0%,50%,100%{opacity:.35}75%{opacity:1}}
 .hint{margin:0;color:var(--muted);font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 
 /* ---------- tour HUD ---------- */

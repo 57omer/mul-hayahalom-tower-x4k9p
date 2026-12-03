@@ -134,9 +134,9 @@ function layout(){
   const coverH = h;                                  // height when filling the screen
   const bandH = Math.round(w / PORTRAIT_VISIBLE * 9 / 16);
   if (w / h < 1 && bandH < coverH){
-    st.setProperty('--vid-h', bandH + 'px'); st.setProperty('--vid-h-px', bandH + 'px'); st.setProperty('--band', 1);
+    st.setProperty('--vid-h', bandH + 'px'); st.setProperty('--vid-h-px', bandH + 'px'); st.setProperty('--band', 1); body.classList.add('band');
   } else {
-    st.setProperty('--vid-h', '100%'); st.setProperty('--vid-h-px', h + 'px'); st.setProperty('--band', 0);
+    st.setProperty('--vid-h', '100%'); st.setProperty('--vid-h-px', h + 'px'); st.setProperty('--band', 0); body.classList.remove('band');
   }
 }
 addEventListener('resize', layout); layout();
@@ -188,23 +188,43 @@ function orbitNudge(px, scale){
   lastInput = now;
 }
 addEventListener('wheel', e => {
-  if (mode === 'orbit'){ e.preventDefault(); orbitNudge(e.deltaY + e.deltaX); }
+  if (mode === 'orbit'){ e.preventDefault(); orbitNudge(e.deltaY - e.deltaX); swipeDone(); }
   else if (mode === 'tour'){ lastInput = performance.now(); }
 }, {passive:false});
-addEventListener('touchstart', e => { touchY = e.touches[0].clientY; touchX = e.touches[0].clientX; if (mode === 'tour') lastInput = performance.now(); }, {passive:true});
+// Orbit on touch: a sideways swipe turns the tower; the building follows the finger (forward in the orbit video
+// = the facade moves right, so finger right = forward). Up/down swipes are ignored in the orbit.
+let swipeAxis = null;
+const isUi = e => e.target.closest && e.target.closest('button,a');
+addEventListener('touchstart', e => {
+  touchY = e.touches[0].clientY; touchX = e.touches[0].clientX; swipeAxis = null;
+  if (mode === 'tour') lastInput = performance.now();
+}, {passive:true});
 addEventListener('touchmove', e => {
-  if (mode === 'orbit' && touchY !== null){
-    const y = e.touches[0].clientY, x = e.touches[0].clientX;
-    orbitNudge((touchY - y) + (touchX - x), ORBIT_DRAG * 1.6); touchY = y; touchX = x; e.preventDefault();
+  if (mode === 'orbit' && touchX !== null){
+    const y = e.touches[0].clientY, x = e.touches[0].clientX, dx = x - touchX, dy = y - touchY;
+    if (!swipeAxis && Math.abs(dx) + Math.abs(dy) > 6) swipeAxis = Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'x' : 'y';
+    if (swipeAxis === 'x'){ orbitNudge(dx, ORBIT_DRAG * 1.6); touchX = x; touchY = y; swipeDone(); }
+    e.preventDefault();
   } else if (mode === 'tour') lastInput = performance.now();
 }, {passive:false});
 addEventListener('touchend', () => {
-  touchY = touchX = null;
+  touchY = touchX = null; swipeAxis = null;
   if (mode === 'orbit' && oTarget !== null){ oFling = performance.now() - oLastIn < 120; if (!oFling) oVel = 0; }
 }, {passive:true});
+// mouse: drag sideways the same way
+let mouseX = null;
+addEventListener('mousedown', e => { if (mode === 'orbit' && e.button === 0 && !isUi(e)){ mouseX = e.clientX; body.classList.add('dragging'); } });
+addEventListener('mousemove', e => { if (mouseX !== null && mode === 'orbit'){ orbitNudge(e.clientX - mouseX); mouseX = e.clientX; swipeDone(); } });
+addEventListener('mouseup', () => {
+  if (mouseX === null) return; mouseX = null; body.classList.remove('dragging');
+  if (mode === 'orbit' && oTarget !== null){ oFling = performance.now() - oLastIn < 120; if (!oFling) oVel = 0; }
+});
+// the swipe cue stays until the visitor has turned the tower once
+let swiped = false;
+function swipeDone(){ if (!swiped){ swiped = true; body.classList.add('swiped'); } }
 addEventListener('keydown', e => {
   if (mode === 'tour' && ['ArrowDown','ArrowUp','PageDown','PageUp','Space',' ','Home','End'].includes(e.key)) lastInput = performance.now();
-  if (mode === 'orbit' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) orbitNudge(e.key === 'ArrowLeft' ? 60 : -60);
+  if (mode === 'orbit' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){ orbitNudge(e.key === 'ArrowRight' ? 60 : -60); swipeDone(); }
 });
 // a scroll that lands where the autoplay put it is ours; anything else (wheel, touch, momentum, scrollbar) is the visitor's
 let lastSetY = -1;
