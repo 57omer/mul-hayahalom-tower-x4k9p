@@ -6,9 +6,9 @@
 <title>מגדל המשרדים מול היהלום</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
-<body class="mode-gate">
+<body class="mode-orbit">
 <div id="stage" aria-hidden="true">
   <img id="poster" src="img/poster_orbit.jpg" alt="">
   <div id="videos"></div>
@@ -18,7 +18,7 @@
 <!-- scroll length for tour mode -->
 <div id="scroller"></div>
 
-<!-- opening gate -->
+<!-- opening card: shown for a few seconds after "start tour", while the drone flies to the entrance -->
 <section id="gate" aria-label="פתיחה">
   <div class="gate-card">
     <img class="gate-project" src="img/logo_project_mul_hayahalom_clean.png" alt="מול היהלום">
@@ -31,10 +31,6 @@
       <div><dt>1,450</dt><dd>מ"ר קומה טיפוסית</dd></div>
       <div><dt>כ-700</dt><dd>חניות במתחם</dd></div>
     </dl>
-    <div class="gate-actions">
-      <button id="btnGateTour" class="btn primary">התחלת הסיור</button>
-      <button id="btnGateOrbit" class="btn ghost">צפייה במגדל</button>
-    </div>
     <div class="gate-devs">
       <div class="dev">
         <span class="dev-role">יזם</span>
@@ -87,6 +83,6 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="loading"><span></span></div>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

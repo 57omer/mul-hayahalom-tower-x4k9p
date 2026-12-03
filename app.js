@@ -109,25 +109,30 @@ function preloadAround(track, i){
 }
 
 /* ---------- modes ---------- */
-let mode = 'gate', lastInput = 0, target = 0, entering = null;
-function setMode(m){ mode = m; body.className = 'mode-' + m; }
+let mode = 'orbit', lastInput = 0, target = 0, entering = null, introUntil = 0;
+const INTRO_MS = 4000;           // project card shown after "start tour"
+function setMode(m){
+  mode = m;
+  for (const c of [...body.classList]) if (c.startsWith('mode-')) body.classList.remove(c);
+  body.classList.add('mode-' + m);
+}
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('show'), 2200); }
 
 function toOrbit(t){
-  setMode('orbit'); scroller.style.height = '100vh'; window.scrollTo(0,0);
+  setMode('orbit'); body.classList.remove('show-intro'); entering = null; scroller.style.height = '100vh'; window.scrollTo(0,0);
   P.use(orbit, t); P.play(ORBIT_RATE); hideBanner();
 }
 function startEntry(){
-  if (mode === 'gate'){ setMode('orbit'); if (P.track !== orbit){ P.use(orbit, 0); } }
+  if (mode !== 'orbit') return;
+  introUntil = performance.now() + INTRO_MS; body.classList.add('show-intro');
   const p = orbit.norm(P.t), L = orbit.dur;
   const fwd = ((ENTRY - p) % L + L) % L, back = ((p - ENTRY) % L + L) % L;
   entering = {dir: fwd <= back ? 1 : -1, left: Math.min(fwd, back)};
   setMode('entering'); $('tourHint').classList.add('gone');
-  if (entering.left < 0.05){ return beginTour(); }
-  if (entering.dir > 0) P.play(ENTER_RATE); else P.stop();
+  if (entering.dir > 0 && entering.left >= 0.05) P.play(ENTER_RATE); else P.stop();
 }
 function beginTour(){
-  entering = null; setMode('tour');
+  entering = null; setMode('tour'); body.classList.remove('show-intro');
   scroller.style.height = (tour.dur * PX_PER_SEC + innerHeight) + 'px';
   autoScrollTo(0);
   P.use(tour, 0); target = 0; lastInput = 0;
@@ -165,8 +170,6 @@ addEventListener('scroll', () => {
   target = Math.min(scrollY / PX_PER_SEC, tour.dur);
 }, {passive:true});
 
-$('btnGateTour').onclick = () => { setMode('orbit'); startEntry(); };
-$('btnGateOrbit').onclick = () => setMode('orbit');
 $('btnTour').onclick = startEntry;
 $('btnExit').onclick = () => toOrbit(0);
 
@@ -210,20 +213,23 @@ function schedule(){ if (!rafPending){ rafPending = true; requestAnimationFrame(
 setInterval(() => { if (performance.now() - lastT > 200) frame(performance.now()); }, 100);
 function frame(now){
   const dt = Math.min(0.5, (now - lastT) / 1000); lastT = now;
-  if (mode === 'orbit' || mode === 'gate'){
+  if (mode === 'orbit'){
     if (P.track === orbit){
       if (!P.native && now - lastInput > IDLE_MS) P.play(ORBIT_RATE);
       P.tick();
     }
   } else if (mode === 'entering'){
-    const before = P.t;
-    if (entering.dir > 0){ P.tick(); }
-    else { P.seek(P.t - ENTER_RATE * dt); }
-    let moved = entering.dir > 0 ? ((P.t - before) % orbit.dur + orbit.dur) % orbit.dur
-                                 : ((before - P.t) % orbit.dur + orbit.dur) % orbit.dur;
-    if (moved > orbit.dur / 2) moved = 0;
-    entering.left -= moved;
-    if (entering.left <= 0.02){ P.seek(ENTRY); beginTour(); }
+    if (entering.left > 0.02){
+      const before = P.t;
+      if (entering.dir > 0){ P.tick(); }
+      else { P.seek(P.t - ENTER_RATE * dt); }
+      let moved = entering.dir > 0 ? ((P.t - before) % orbit.dur + orbit.dur) % orbit.dur
+                                   : ((before - P.t) % orbit.dur + orbit.dur) % orbit.dur;
+      if (moved > orbit.dur / 2) moved = 0;
+      entering.left -= moved;
+      if (entering.left <= 0.02) P.seek(ENTRY);      // arrived: hold on the entry frame
+    }
+    if (entering.left <= 0.02 && now >= introUntil) beginTour();
   } else if (mode === 'tour'){
     const idle = now - lastInput > IDLE_MS;
     if (idle){
