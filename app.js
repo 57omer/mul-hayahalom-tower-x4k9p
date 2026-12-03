@@ -108,6 +108,20 @@ function preloadAround(track, i){
   }
 }
 
+/* ---------- framing: in portrait show ~half of the frame's width instead of a narrow slice ---------- */
+const PORTRAIT_VISIBLE = 0.5;    // share of the 16:9 frame width visible on a tall screen
+function layout(){
+  const w = innerWidth, h = innerHeight, st = document.documentElement.style;
+  const coverH = h;                                  // height when filling the screen
+  const bandH = Math.round(w / PORTRAIT_VISIBLE * 9 / 16);
+  if (w / h < 1 && bandH < coverH){
+    st.setProperty('--vid-h', bandH + 'px'); st.setProperty('--vid-h-px', bandH + 'px'); st.setProperty('--band', 1);
+  } else {
+    st.setProperty('--vid-h', '100%'); st.setProperty('--vid-h-px', h + 'px'); st.setProperty('--band', 0);
+  }
+}
+addEventListener('resize', layout); layout();
+
 /* ---------- modes ---------- */
 let mode = 'orbit', lastInput = 0, target = 0, entering = null, introRead = false;
 function setMode(m){

@@ -16,7 +16,11 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 #stage{position:fixed;inset:0;overflow:hidden;background:#0b1220}
-#stage video,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+#stage video,#poster{position:absolute;left:0;top:50%;width:100%;height:var(--vid-h,100%);transform:translateY(-50%);object-fit:cover;opacity:0}
+/* portrait: the picture is a wide band (zoomed out); the space above and below fades into the page colour */
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--band,0);
+  background:linear-gradient(to bottom,#0b1220 0,#0b1220 calc(50% - var(--vid-h-px,50vh)/2),rgba(11,18,32,0) calc(50% - var(--vid-h-px,50vh)/2 + 40px),
+  rgba(11,18,32,0) calc(50% + var(--vid-h-px,50vh)/2 - 40px),#0b1220 calc(50% + var(--vid-h-px,50vh)/2),#0b1220 100%)}
 #poster{opacity:1;transition:opacity .6s}
 #stage video.on{opacity:1}
 #shade{position:absolute;inset:0;pointer-events:none;background:
