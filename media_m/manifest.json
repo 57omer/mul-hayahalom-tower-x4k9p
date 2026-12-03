@@ -1,0 +1,87 @@
+{
+ "orbit": [
+  {
+   "file": "orbit_0.mp4",
+   "dur": 5.2083
+  },
+  {
+   "file": "orbit_1.mp4",
+   "dur": 5.2083
+  },
+  {
+   "file": "orbit_2.mp4",
+   "dur": 5.2083
+  },
+  {
+   "file": "orbit_3.mp4",
+   "dur": 5.2083
+  },
+  {
+   "file": "orbit_4.mp4",
+   "dur": 5.2083
+  }
+ ],
+ "tour": [
+  {
+   "file": "tour_00.mp4",
+   "dur": 8.4583
+  },
+  {
+   "file": "tour_01.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_02.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_03.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_04.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_05.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_06.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_07.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_08.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_09.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_10.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_11.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_12.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_13.mp4",
+   "dur": 8.0
+  },
+  {
+   "file": "tour_14.mp4",
+   "dur": 7.2917
+  }
+ ],
+ "entry_orbit_time": 10.4166
+}

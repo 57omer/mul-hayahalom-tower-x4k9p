@@ -109,8 +109,7 @@ function preloadAround(track, i){
 }
 
 /* ---------- modes ---------- */
-let mode = 'orbit', lastInput = 0, target = 0, entering = null, introUntil = 0;
-const INTRO_MS = 4000;           // project card shown after "start tour"
+let mode = 'orbit', lastInput = 0, target = 0, entering = null, introRead = false;
 function setMode(m){
   mode = m;
   for (const c of [...body.classList]) if (c.startsWith('mode-')) body.classList.remove(c);
@@ -119,12 +118,13 @@ function setMode(m){
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('show'), 2200); }
 
 function toOrbit(t){
-  setMode('orbit'); body.classList.remove('show-intro'); entering = null; scroller.style.height = '100vh'; window.scrollTo(0,0);
+  setMode('orbit'); body.classList.remove('show-intro'); entering = null; oTarget = null; oFling = false; oVel = 0; scroller.style.height = '100vh'; window.scrollTo(0,0);
   P.use(orbit, t); P.play(ORBIT_RATE); hideBanner();
 }
 function startEntry(){
   if (mode !== 'orbit') return;
-  introUntil = performance.now() + INTRO_MS; body.classList.add('show-intro');
+  oTarget = null; oFling = false; oVel = 0;
+  introRead = false; body.classList.add('show-intro'); setTimeout(() => $('btnRead').focus({preventScroll:true}), 700);
   const p = orbit.norm(P.t), L = orbit.dur;
   const fwd = ((ENTRY - p) % L + L) % L, back = ((p - ENTRY) % L + L) % L;
   entering = {dir: fwd <= back ? 1 : -1, left: Math.min(fwd, back)};
@@ -143,8 +143,16 @@ function beginTour(){
 function endTour(){ toOrbit(0); }
 
 /* ---------- input ---------- */
-let touchY = null, touchX = null;
-function orbitNudge(px){ lastInput = performance.now(); P.seek(P.t + px * ORBIT_DRAG); }
+// Orbit drag: input moves a target; the frame loop eases toward it and a fling keeps gliding after release.
+let touchY = null, touchX = null, oTarget = null, oPos = 0, oVel = 0, oFling = false, oLastIn = 0;
+function orbitNudge(px, scale){
+  const now = performance.now();
+  if (oTarget === null){ oPos = P.t; oTarget = P.t; P.stop(); }
+  const d = px * (scale || ORBIT_DRAG);
+  oTarget += d; oFling = false;
+  const gap = Math.max(16, now - oLastIn); oVel = 0.7 * oVel + 0.3 * (d / (gap / 1000)); oLastIn = now;
+  lastInput = now;
+}
 addEventListener('wheel', e => {
   if (mode === 'orbit'){ e.preventDefault(); orbitNudge(e.deltaY + e.deltaX); }
   else if (mode === 'tour'){ lastInput = performance.now(); }
@@ -153,9 +161,13 @@ addEventListener('touchstart', e => { touchY = e.touches[0].clientY; touchX = e.
 addEventListener('touchmove', e => {
   if (mode === 'orbit' && touchY !== null){
     const y = e.touches[0].clientY, x = e.touches[0].clientX;
-    orbitNudge((touchY - y) + (touchX - x)); touchY = y; touchX = x; e.preventDefault();
+    orbitNudge((touchY - y) + (touchX - x), ORBIT_DRAG * 1.6); touchY = y; touchX = x; e.preventDefault();
   } else if (mode === 'tour') lastInput = performance.now();
 }, {passive:false});
+addEventListener('touchend', () => {
+  touchY = touchX = null;
+  if (mode === 'orbit' && oTarget !== null){ oFling = performance.now() - oLastIn < 120; if (!oFling) oVel = 0; }
+}, {passive:true});
 addEventListener('keydown', e => {
   if (mode === 'tour' && ['ArrowDown','ArrowUp','PageDown','PageUp','Space',' ','Home','End'].includes(e.key)) lastInput = performance.now();
   if (mode === 'orbit' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) orbitNudge(e.key === 'ArrowLeft' ? 60 : -60);
@@ -171,6 +183,7 @@ addEventListener('scroll', () => {
 }, {passive:true});
 
 $('btnTour').onclick = startEntry;
+$('btnRead').onclick = () => { introRead = true; body.classList.remove('show-intro'); };
 $('btnExit').onclick = () => toOrbit(0);
 
 /* ---------- banners & progress ---------- */
@@ -215,7 +228,12 @@ function frame(now){
   const dt = Math.min(0.5, (now - lastT) / 1000); lastT = now;
   if (mode === 'orbit'){
     if (P.track === orbit){
-      if (!P.native && now - lastInput > IDLE_MS) P.play(ORBIT_RATE);
+      if (oTarget !== null){
+        if (oFling){ oTarget += oVel * dt; oVel *= Math.pow(0.04, dt); if (Math.abs(oVel) < 0.05) oFling = false; }
+        oPos += (oTarget - oPos) * Math.min(1, dt * 9);
+        P.seek(oPos);
+        if (!oFling && now - lastInput > IDLE_MS && Math.abs(oTarget - oPos) < 0.01){ oTarget = null; oVel = 0; }
+      } else if (!P.native) P.play(ORBIT_RATE);
       P.tick();
     }
   } else if (mode === 'entering'){
@@ -229,7 +247,7 @@ function frame(now){
       entering.left -= moved;
       if (entering.left <= 0.02) P.seek(ENTRY);      // arrived: hold on the entry frame
     }
-    if (entering.left <= 0.02 && now >= introUntil) beginTour();
+    if (entering.left <= 0.02 && introRead) beginTour();   // the tour starts only after "קראתי"
   } else if (mode === 'tour'){
     const idle = now - lastInput > IDLE_MS;
     if (idle){
@@ -248,9 +266,12 @@ function frame(now){
 }
 
 /* ---------- boot ---------- */
-fetch('media/manifest.json').then(r => r.json()).then(m => {
+// Phones get the 720p set (same frames, lighter and faster to seek); larger screens get 1080p.
+const PHONE = Math.min(screen.width, screen.height) <= 820 || matchMedia('(pointer:coarse) and (max-width:1024px)').matches;
+const MEDIA = PHONE ? 'media_m/' : 'media/';
+fetch(MEDIA + 'manifest.json').then(r => r.json()).then(m => {
   M = m;
-  const mk = list => list.map(c => ({src:'media/' + c.file, dur:c.dur, el:null}));
+  const mk = list => list.map(c => ({src:MEDIA + c.file, dur:c.dur, el:null}));
   const oc = mk(m.orbit), tc = mk(m.tour);
   for (const c of oc.concat(tc)){ c.el = makeVideo(c.src); c.el.preload = 'metadata'; }
   orbit = new Track(oc, true); tour = new Track(tc, false);
