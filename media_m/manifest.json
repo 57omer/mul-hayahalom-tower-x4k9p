@@ -27,20 +27,24 @@
    "dur": 8.4583
   },
   {
-   "file": "tour_01.mp4",
-   "dur": 8.0
+   "file": "intro_00.mp4",
+   "dur": 8.7083
   },
   {
-   "file": "tour_02.mp4",
-   "dur": 8.0
+   "file": "intro_01.mp4",
+   "dur": 8.7083
   },
   {
-   "file": "tour_03.mp4",
-   "dur": 8.0
+   "file": "intro_02.mp4",
+   "dur": 8.7083
   },
   {
-   "file": "tour_04.mp4",
-   "dur": 8.0
+   "file": "intro_03.mp4",
+   "dur": 8.7083
+  },
+  {
+   "file": "intro_04.mp4",
+   "dur": 8.7083
   },
   {
    "file": "tour_05.mp4",

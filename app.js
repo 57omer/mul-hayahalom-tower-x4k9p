@@ -14,26 +14,31 @@ const ORBIT_DRAG = 0.012;        // seconds of orbit per pixel dragged/scrolled
 // Facts from the research, placed by tour position. `v` = seconds in the tour video (after the descent),
 // negative values fall inside the descent. Approved by the client on 30.11.2026 (research/client_answers.md).
 const FACTS = [
-  {v:[-99,0],     k:'מיקום', t:'רלף קליין 1, קריית היהלום', x:'מגדל משרדים חדש מעל מרכז מסחרי פעיל בנתניה.'},
-  {v:[0.5,6],     k:'הכניסה', t:'לובי משרדים במפלס הרחוב', x:'כניסה בלי מדרגות, תחת ארקדה מקורה ברוחב 4 מ׳.'},
-  {v:[6.5,12],    k:'תחבורה ציבורית', t:'4 תחנות אוטובוס', x:'בטווח של עד 5 דקות הליכה מהלובי. תחנת רכבת נתניה: כ-15 דקות הליכה (כ-1,500 מ׳).'},
-  {v:[12.5,18],   k:'כביש 2', t:'1.1 ק״מ לעלייה דרומה', x:'לכיוון תל אביב, משדרות האר״י. צפונה דרך מחלף נתניה: כ-2.5 ק״מ.'},
-  {v:[18.5,24.5], k:'במתחם', t:'JUMBO · רמי לוי · BGood', x:'וגם מחסני תאורה, גוד פארם, בוטיק סנטרל, ארומה, מקדונלד׳ס, החמניה ו-space. 2 מסעדות רשת נוספות בדרך.'},
-  {v:[25,34],     k:'חניה', t:'כ-700 חניות', x:'במתחם, כולל 5 חניות טעינה לרכב חשמלי בחניון הקרקע.'},
-  {v:[35,43],     k:'המתחם', t:'16 דונם', x:'25,000 מ״ר של שטח בנוי קיים: מסחר, בילוי ושירותים במקום אחד.'},
-  {v:[43,49.5],   k:'חניון הגג', t:'מהרכב ישר למעלית', x:'גישה ישירה מחניון הגג למעליות המגדל.'},
-  {v:[49.5,54],   k:'במתחם', t:'חדר כושר space', x:'בקומת הקרקע · סניף דגל של כ-2,000 מ״ר עם ציוד חדיש.'},
-  {v:[54,62],     k:'המגדל', t:'8 קומות משרדים', x:'כ-10,000 מ״ר של משרדים בקומות 3–10.'},
-  {v:[63.5,76],   k:'קומה טיפוסית', t:'1,450 מ״ר', x:'שטח קומת משרדים טיפוסית במגדל.'},
-  {v:[77,87],     k:'קומה 10 · הדמיה', t:'משרד לדוגמה', x:'כך יכול להיראות משרד ראשי במגדל. העיצוב להמחשה בלבד.'},
-  {v:[99,105.5],  k:'נתניה', t:'230,160 תושבים', x:'מהם 122,198 בגיל העבודה (ביטוח לאומי, 2026).'},
-  {v:[106,112],   k:'מרחקים ברכב', t:'תל אביב · 29.8 ק״מ', x:'הרצליה פיתוח 19.6 ק״מ · חדרה 18.2 ק״מ · התחנה המרכזית בנתניה 3.3 ק״מ.'},
+  {v:[-99,0],      k:'מיקום', t:'רלף קליין 1, קריית היהלום', x:'מגדל משרדים חדש מעל מרכז מסחרי פעיל בנתניה.'},
+  {v:[0.5,10],     k:'הכניסה', t:'לובי משרדים במפלס הרחוב', x:'כניסה בלי מדרגות, תחת ארקדה מקורה ברוחב 4 מ׳.'},
+  {v:[10.5,19],    k:'תחבורה ציבורית', t:'4 תחנות אוטובוס', x:'בטווח של עד 5 דקות הליכה מהלובי. תחנת רכבת נתניה: כ-15 דקות הליכה (כ-1,500 מ׳).'},
+  {v:[19.5,28.5],  k:'כביש 2', t:'1.1 ק״מ לעלייה דרומה', x:'לכיוון תל אביב, משדרות האר״י. צפונה דרך מחלף נתניה: כ-2.5 ק״מ.'},
+  {v:[32.5,37.5],  k:'במתחם', t:'JUMBO · רמי לוי · BGood', x:'וגם מחסני תאורה, גוד פארם, בוטיק סנטרל, ארומה, מקדונלד׳ס, החמניה ו-space. 2 מסעדות רשת נוספות בדרך.'},
+  {v:[38,45.5],    k:'חניה', t:'כ-700 חניות', x:'במתחם, כולל 5 חניות טעינה לרכב חשמלי בחניון הקרקע.'},
+  {v:[46.5,54.5],  k:'המתחם', t:'16 דונם', x:'25,000 מ״ר של שטח בנוי קיים: מסחר, בילוי ושירותים במקום אחד.'},
+  {v:[54.5,61],    k:'חניון הגג', t:'מהרכב ישר למעלית', x:'גישה ישירה מחניון הגג למעליות המגדל.'},
+  {v:[61,65.5],    k:'במתחם', t:'חדר כושר space', x:'בקומת הקרקע · סניף דגל של כ-2,000 מ״ר עם ציוד חדיש.'},
+  {v:[65.5,73.5],  k:'המגדל', t:'8 קומות משרדים', x:'כ-10,000 מ״ר של משרדים בקומות 3–10.'},
+  {v:[75,87.5],    k:'קומה טיפוסית', t:'1,450 מ״ר', x:'שטח קומת משרדים טיפוסית במגדל.'},
+  {v:[88.5,98.5],  k:'קומה 10 · הדמיה', t:'משרד לדוגמה', x:'כך יכול להיראות משרד ראשי במגדל. העיצוב להמחשה בלבד.'},
+  {v:[110.5,117],  k:'נתניה', t:'230,160 תושבים', x:'מהם 122,198 בגיל העבודה (ביטוח לאומי, 2026).'},
+  {v:[117.5,123.5],k:'מרחקים ברכב', t:'תל אביב · 29.8 ק״מ', x:'הרצליה פיתוח 19.6 ק״מ · חדרה 18.2 ק״מ · התחנה המרכזית בנתניה 3.3 ק״מ.'},
 ];
-const OFFICE = [69, 97.5];          // office walk-through (seconds after the descent): autoplay 20% slower here
+const OFFICE = [80.5, 109];         // office walk-through (seconds after the descent): autoplay 20% slower here
 const OFFICE_SLOW = 0.8;
 const CHAPTERS = [
-  {v:-99, n:'הגעה'}, {v:6.5, n:'סביב המתחם'}, {v:24.5, n:'החניון'}, {v:53.5, n:'המגדל'}, {v:69, n:'קומה 10'}, {v:99, n:'המבט החוצה'},
+  {v:-99, n:'הגעה'}, {v:10, n:'הלובי'}, {v:30.5, n:'סביב המתחם'}, {v:37.6, n:'החניון'}, {v:65, n:'המגדל'}, {v:80.5, n:'קומה 10'}, {v:110.5, n:'המבט החוצה'},
 ];
+// The jump out of the lobby and the flight to the foot of the ramp are not scrolled: reaching FLY_V[0] plays the
+// flight by itself until it lands at FLY_V[1], then scrolling goes on. The flight takes no scroll length.
+const FLY_V = [30.5, 37.6];
+const FLY_RATE = 1;
+const FLY_BACK_RATE = 2.5;
 
 const $ = id => document.getElementById(id);
 const body = document.body, holder = $('videos'), scroller = $('scroller');
@@ -156,6 +161,17 @@ addEventListener('resize', layout); layout();
 
 /* ---------- modes ---------- */
 let mode = 'orbit', lastInput = 0, target = 0, entering = null, introRead = false;
+// flight (see FLY_V): tour times of take-off and landing; scroll position s = tour time with the flight cut out
+let flying = 0, flyAuto = false;         // 1 forward, -1 back, 0 = not flying
+const flyA = () => FLY_V[0] + tour.clips[0].dur, flyB = () => FLY_V[1] + tour.clips[0].dur, flyLen = () => FLY_V[1] - FLY_V[0];
+const s2t = s => s <= flyA() ? s : Math.min(s + flyLen(), tour.dur);
+const t2s = t => t <= flyA() ? t : (t >= flyB() ? t - flyLen() : flyA());
+function startFly(dir, auto){ flying = dir; flyAuto = !!auto; if (dir > 0) P.play(FLY_RATE); else P.stop(); body.classList.add('flying'); }
+function land(t){
+  flying = 0; body.classList.remove('flying'); target = t;
+  if (!flyAuto){ P.seek(t); lastInput = performance.now(); }     // scrolled into it: hand control back to the visitor
+  autoScrollTo(Math.round(t2s(t) * PX_PER_SEC));
+}
 function setMode(m){
   mode = m;
   for (const c of [...body.classList]) if (c.startsWith('mode-')) body.classList.remove(c);
@@ -164,7 +180,7 @@ function setMode(m){
 function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('show'), 2200); }
 
 function toOrbit(t){
-  setMode('orbit'); body.classList.remove('show-intro'); entering = null; oTarget = null; oFling = false; oVel = 0; scroller.style.height = '100vh'; window.scrollTo(0,0);
+  setMode('orbit'); body.classList.remove('show-intro', 'flying'); flying = 0; entering = null; oTarget = null; oFling = false; oVel = 0; scroller.style.height = '100vh'; window.scrollTo(0,0);
   P.use(orbit, t); P.play(ORBIT_RATE); hideBanner();
 }
 function startEntry(){
@@ -179,8 +195,8 @@ function startEntry(){
   if (entering.dir > 0 && entering.left >= 0.05) P.play(ENTER_RATE); else P.stop();
 }
 function beginTour(){
-  entering = null; setMode('tour'); body.classList.remove('show-intro');
-  scroller.style.height = (tour.dur * PX_PER_SEC + innerHeight) + 'px';
+  entering = null; setMode('tour'); body.classList.remove('show-intro'); flying = 0;
+  scroller.style.height = ((tour.dur - flyLen()) * PX_PER_SEC + innerHeight) + 'px';
   autoScrollTo(0);
   P.use(tour, 0); target = 0; lastInput = 0;
   $('tourHint').classList.remove('gone'); setTimeout(()=>$('tourHint').classList.add('gone'), 5000);
@@ -250,11 +266,11 @@ addEventListener('keydown', e => {
 let lastSetY = -1;
 function autoScrollTo(y){ lastSetY = y; window.scrollTo(0, y); }
 addEventListener('scroll', () => {
-  if (mode !== 'tour') return;
+  if (mode !== 'tour' || flying) return;          // during the flight scrolling does nothing
   if (Math.abs(scrollY - lastSetY) <= 2) return;
   lastSetY = -1; lastInput = performance.now();
   const maxY = document.documentElement.scrollHeight - innerHeight;
-  target = scrollY >= maxY - 4 ? tour.dur : Math.min(scrollY / PX_PER_SEC, tour.dur);   // the very bottom = the end
+  target = scrollY >= maxY - 4 ? tour.dur : s2t(scrollY / PX_PER_SEC);   // the very bottom = the end
 }, {passive:true});
 
 $('btnTour').onclick = startEntry;
@@ -302,8 +318,13 @@ function buildChapters(){
 function jumpTo(t){
   if (mode !== 'tour') return;
   t = Math.min(Math.max(t, 0), tour.dur - 0.2);
+  flying = 0; body.classList.remove('flying');
+  if (t > flyA() - 0.05 && t < flyB()){                 // into the flight: it takes off from there by itself
+    P.seek(Math.max(t, flyA())); target = P.t; lastInput = performance.now(); startFly(1, false);
+    autoScrollTo(Math.round(flyA() * PX_PER_SEC)); updateHud(); return;
+  }
   P.seek(t); target = t; lastInput = performance.now();
-  autoScrollTo(Math.round(t * PX_PER_SEC));
+  autoScrollTo(Math.round(t2s(t) * PX_PER_SEC));
   updateHud();
 }
 $('bar').addEventListener('click', e => {
@@ -342,17 +363,35 @@ function frame(now){
     }
     if (entering.left <= 0.02 && introRead) beginTour();   // the tour starts only after "קראתי"
   } else if (mode === 'tour'){
+    const A = flyA(), B = flyB();
     const idle = now - lastInput > IDLE_MS;
-    if (idle){
+    if (flying > 0){                                    // the flight plays by itself; scrolling is ignored
+      if (!P.native || P.rate !== FLY_RATE) P.play(FLY_RATE);
+      P.tick(); target = P.t;
+      if (P.t >= B - 0.03) land(B);
+    } else if (flying < 0){                             // scrolled back past the landing: fly back to the lobby door
+      P.seek(Math.max(A, P.t - FLY_BACK_RATE * dt)); target = P.t;
+      if (P.t <= A + 0.001) land(A);
+    } else if (P.t > A + 0.01 && P.t < B - 0.03){        // somehow inside the flight: finish it
+      startFly(1, idle);
+    } else if (idle){
       const v = P.t - tour.clips[0].dur;
       const rate = AUTO_RATE * (v >= OFFICE[0] && v < OFFICE[1] ? OFFICE_SLOW : 1);
       if (!P.native || P.rate !== rate) P.play(rate);
       P.tick(); target = P.t;
-      const y = Math.round(P.t * PX_PER_SEC);
+      if (P.t >= A && P.t < B - 0.03) startFly(1, true);
+      const y = Math.round(t2s(P.t) * PX_PER_SEC);
       if (Math.abs(scrollY - y) > 2) autoScrollTo(y);
     } else {
-      const nt = P.t + (target - P.t) * Math.min(1, dt * 7);
-      P.seek(Math.abs(target - nt) < 0.005 ? target : nt);
+      let nt = P.t + (target - P.t) * Math.min(1, dt * 7);
+      if (P.t <= A && target > A){                       // scrolled up to the take-off point
+        nt = Math.min(nt, A);
+        if (A - nt < 0.02){ P.seek(A); startFly(1, false); nt = null; }
+      } else if (P.t >= B && target < B){                // scrolled back to the landing point
+        nt = Math.max(nt, B);
+        if (nt - B < 0.02){ P.seek(B); startFly(-1, false); nt = null; }
+      }
+      if (nt !== null) P.seek(Math.abs(target - nt) < 0.005 ? target : nt);
     }
     updateHud();
     if (P.t >= tour.dur - 0.06) endTour();
