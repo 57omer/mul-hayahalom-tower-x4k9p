@@ -57,7 +57,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font-family:v
 <body>
 <div id="stage" aria-label="סיבוב 360 מעלות סביב מגרשי הפאדל. גללו הצידה כדי לסובב." role="img">
   <img src="poster.jpg" alt="">
-  <video id="v" src="orbit.mp4" muted playsinline preload="auto"></video>
+  <video id="v" muted playsinline preload="auto"></video>
   <div id="shade"></div>
 </div>
 
@@ -92,6 +92,7 @@ html,body{margin:0;height:100%;background:#0b1220;color:var(--ink);font-family:v
   v.addEventListener('loadedmetadata', () => { D = v.duration || D; });
   const markReady = () => { if (!ready && v.readyState >= 1) { ready = true; D = v.duration || D; v.classList.add('on'); load.classList.add('off'); } };
   v.addEventListener('loadedmetadata', markReady); v.addEventListener('loadeddata', markReady); v.addEventListener('canplay', markReady); markReady();
+  v.src = (Math.min(screen.width, screen.height) < 700 || innerWidth < 700) ? 'orbit_m.mp4?v=2' : 'orbit.mp4?v=2';
   v.pause(); v.load();
   // phones may not fetch a video before a touch: prime it on the first interaction
   let primed = false;
